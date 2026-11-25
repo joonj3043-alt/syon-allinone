@@ -14,10 +14,15 @@ document.querySelectorAll('.sms-trigger').forEach(el=>el.addEventListener('click
 const f=document.querySelector('#application-form')||document.querySelector('#consult-form');if(!f)return;
 const category=document.querySelector('#category');if(category)document.querySelectorAll('[data-category]').forEach(el=>el.addEventListener('click',()=>{category.value=el.dataset.category}));
 const phone=f.querySelector('input[name="phone"]');if(phone)phone.addEventListener('input',()=>{let d=phone.value.replace(/\D/g,'').slice(0,11);phone.value=d.length>7?d.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'):d;});
-f.addEventListener('submit',async e=>{e.preventDefault();const state=f.querySelector('#form-state');const btn=f.querySelector('button[type="submit"]');const prior=btn.textContent;state.textContent='';if(!f.reportValidity())return;
-const digits=phone.value.replace(/\D/g,'');if(!/^01[016789]\d{7,8}$/.test(digits)){state.textContent='연락처를 정확히 입력해 주세요.';phone.focus();return;}
-if(location.protocol==='file:'){state.textContent='미리보기에서는 실제 접수가 되지 않습니다. Netlify에 배포하고 접수 기능을 검증한 후 사용해 주세요.';return;}
-btn.disabled=true;btn.textContent='전송 중…';try{const data=new FormData(f);data.set('phone',digits);const r=await fetch('/',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data).toString()});if(!r.ok)throw new Error('HTTP '+r.status);location.href='./thanks.html';}catch(err){state.textContent='접수에 실패했습니다. 잠시 후 다시 시도해 주세요.';btn.disabled=false;btn.textContent=prior;}
+f.addEventListener('submit',async e=>{
+ e.preventDefault(); const state=f.querySelector('#form-state'), btn=f.querySelector('button[type="submit"]'), prior=btn.textContent;
+ state.textContent=''; if(!f.reportValidity())return;
+ const data=new FormData(f), digits=String(data.get('phone')||'').replace(/\D/g,'');
+ if(String(data.get('name')||'').trim()!=='테스트 고객'||digits!=='01000000000'||['notes','area','model'].some(k=>String(data.get(k)||'').trim())){state.textContent='현재 연동 테스트 중입니다. 이름은 테스트 고객, 연락처는 010-0000-0000, 자유 입력란은 비워 주세요.';return;}
+ if(data.get('bot-field')||data.get('privacy_consent')!=='동의')return;
+ if(location.protocol!=='https:'){state.textContent='HTTPS 홈페이지에서만 테스트할 수 있습니다.';return;}
+ btn.disabled=true;btn.textContent='전송 중…';
+ try{const r=await fetch('https://xkbtncgeukvdxrrzdzyb.supabase.co/rest/v1/rpc/submit_consult_test',{method:'POST',headers:{apikey:'sb_publishable_tsrxvbNV2HYO3ln2fQ8b7A_M6fAmVhe','Content-Type':'application/json'},body:JSON.stringify({p_type:data.get('service_type'),p_item:data.get('join_type')||data.get('service')})});if(!r.ok)throw Error('HTTP '+r.status);if(await r.json()!==true)throw Error('not accepted');location.href='/thanks/';}catch(err){state.textContent='테스트 접수 실패. 잠시 후 다시 시도해 주세요.';btn.disabled=false;btn.textContent=prior;}
 });})();
 
 // 메인 맞춤형 상담: 사용자가 확인하고 전송하는 문자 앱 연결
