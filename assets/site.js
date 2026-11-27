@@ -13,7 +13,9 @@ document.querySelectorAll('.sms-trigger').forEach(el=>el.addEventListener('click
 
 const f=document.querySelector('#application-form')||document.querySelector('#consult-form');if(!f)return;
 const category=document.querySelector('#category');if(category)document.querySelectorAll('[data-category]').forEach(el=>el.addEventListener('click',()=>{category.value=el.dataset.category}));
-const phone=f.querySelector('input[name="phone"]');if(phone)phone.addEventListener('input',()=>{let d=phone.value.replace(/\D/g,'').slice(0,11);phone.value=d.length>7?d.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'):d;});
+const phone=f.querySelector('input[name="phone"]');
+if(phone)phone.addEventListener('input',()=>{const pos=phone.selectionStart??phone.value.length;const count=phone.value.slice(0,pos).replace(/\D/g,'').length;const d=phone.value.replace(/\D/g,'').slice(0,11);const formatted=[d.slice(0,3),d.slice(3,7),d.slice(7)].filter(Boolean).join('-');phone.value=formatted;let cursor=0,seen=0;while(cursor<formatted.length&&seen<count){if(/\d/.test(formatted[cursor]))seen++;cursor++;}phone.setSelectionRange(cursor,cursor);});
+const customerName=f.querySelector('input[name="name"]');if(customerName)customerName.addEventListener('blur',()=>{customerName.value=customerName.value.trim().replace(/\s+/g,' ');});
 const state=f.querySelector('#form-state'), btn=f.querySelector('button[type="submit"]');
 const prior=btn.textContent;
 const ready=()=>{if(!btn.dataset.busy)btn.disabled=false;};
@@ -34,8 +36,12 @@ f.addEventListener('submit',async e=>{
  btn.dataset.busy='1';btn.disabled=true;btn.textContent='전송 중…';
  try{
   const r=await fetch('https://xkbtncgeukvdxrrzdzyb.supabase.co/functions/v1/submit-consult',{method:'POST',headers:{apikey:'sb_publishable_tsrxvbNV2HYO3ln2fQ8b7A_M6fAmVhe','Content-Type':'application/json'},body:JSON.stringify({name:'테스트 고객',phone:digits,type,item,memo,consent:true,token}),signal:AbortSignal.timeout(20000)});
-  const result=await r.json(); if(!r.ok||result.success!==true||result.mode==='test')throw Error('not accepted'); location.href='/thanks/';
- }catch(err){state.textContent='테스트 접수 실패. 잠시 후 보안 인증을 다시 진행해 주세요.';delete btn.dataset.busy;btn.textContent=prior;btn.disabled=true;window.turnstile?.reset();}
+  const result=await r.json().catch(()=>null);
+  if(!r.ok||result?.success!==true||result?.mode==='test'){
+   const reason=r.status===401?'서버 JWT 인증 설정 확인 필요':r.status===403?'서버 보안 인증 실패':r.status===400?'입력 정보 또는 중복 접수 확인':r.status>=500?'서버 저장 설정 확인 필요':'응답 형식 확인 필요';
+   const error=new Error(`테스트 접수 실패 (${r.status}: ${reason}).`);error.safe=true;throw error;
+  } location.href='/thanks/';
+ }catch(err){state.textContent=(err?.safe?err.message:'테스트 접수 실패 (네트워크 또는 응답 시간 초과).')+' 보안 인증을 다시 진행해 주세요.';delete btn.dataset.busy;btn.textContent=prior;btn.disabled=true;window.turnstile?.reset();}
 });})();
 
 // 메인 맞춤형 상담: 사용자가 확인하고 전송하는 문자 앱 연결

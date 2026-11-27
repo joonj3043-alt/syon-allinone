@@ -213,3 +213,15 @@
 /* Long-form finalized slogan */
 .home-v2 .home-hero h1 em{display:block;font-size:clamp(30px,3.25vw,47px);letter-spacing:-2.3px;margin-top:7px}
 @media(max-width:700px){.home-v2 .home-hero h1 em{font-size:clamp(28px,7.2vw,38px);letter-spacing:-1.7px}}
+
+/* 상담 양식 입력 정렬 */
+.simple-consult-content .application > .alert{margin:12px 24px 0;padding:12px 14px;text-align:left;}
+.simple-consult-content .application-form{padding:20px 34px 18px;}
+.simple-consult-content .fields-grid{margin:0 0 22px;gap:16px;}
+.simple-consult-content .field{min-width:0;text-align:left;}
+.simple-consult-content .field label{margin:0 0 6px;line-height:1.5;}
+.simple-consult-content .field input,.simple-consult-content .field select,.simple-consult-content .field textarea{display:block;text-align:left;text-indent:0;letter-spacing:normal;padding:0 14px;font-size:16px;line-height:1.5;height:48px;min-height:48px;margin:0;}
+.simple-consult-content .field select{padding-right:30px;}
+.simple-consult-content .field textarea{height:auto;min-height:110px;padding:12px 14px;}
+.simple-consult-content .form-state:empty{display:none;}
+@media(max-width:600px){.simple-consult-content .application > .alert{margin:12px 16px 0;}.simple-consult-content .application-form{padding:18px 16px;}.simple-consult-content .fields-grid{grid-template-columns:1fr;gap:14px;}.simple-consult-content .field-wide{grid-column:1;}}
