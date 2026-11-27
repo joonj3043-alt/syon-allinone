@@ -14,15 +14,28 @@ document.querySelectorAll('.sms-trigger').forEach(el=>el.addEventListener('click
 const f=document.querySelector('#application-form')||document.querySelector('#consult-form');if(!f)return;
 const category=document.querySelector('#category');if(category)document.querySelectorAll('[data-category]').forEach(el=>el.addEventListener('click',()=>{category.value=el.dataset.category}));
 const phone=f.querySelector('input[name="phone"]');if(phone)phone.addEventListener('input',()=>{let d=phone.value.replace(/\D/g,'').slice(0,11);phone.value=d.length>7?d.replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'):d;});
+const state=f.querySelector('#form-state'), btn=f.querySelector('button[type="submit"]');
+const prior=btn.textContent;
+const ready=()=>{if(!btn.dataset.busy)btn.disabled=false;};
+window.syonTurnstileReady=ready;
+window.syonTurnstileExpired=()=>{btn.disabled=true;state.textContent='보안 인증을 다시 진행해 주세요.';};
+window.syonTurnstileError=()=>{btn.disabled=true;state.textContent='보안 인증을 불러오지 못했습니다. 페이지를 새로고침해 주세요.';};
 f.addEventListener('submit',async e=>{
- e.preventDefault(); const state=f.querySelector('#form-state'), btn=f.querySelector('button[type="submit"]'), prior=btn.textContent;
+ e.preventDefault(); if(btn.disabled||btn.dataset.busy)return;
  state.textContent=''; if(!f.reportValidity())return;
  const data=new FormData(f), digits=String(data.get('phone')||'').replace(/\D/g,'');
- if(String(data.get('name')||'').trim()!=='테스트 고객'||digits!=='01000000000'||['notes','area','model'].some(k=>String(data.get(k)||'').trim())){state.textContent='현재 연동 테스트 중입니다. 이름은 테스트 고객, 연락처는 010-0000-0000, 자유 입력란은 비워 주세요.';return;}
+ if(String(data.get('name')||'').trim()!=='테스트 고객'||digits!=='01000000001'||['notes','area','model'].some(k=>String(data.get(k)||'').trim())){state.textContent='연동 테스트 중입니다. 이름은 테스트 고객, 연락처는 010-0000-0001, 자유 입력란은 비워 주세요.';return;}
  if(data.get('bot-field')||data.get('privacy_consent')!=='동의')return;
- if(location.protocol!=='https:'){state.textContent='HTTPS 홈페이지에서만 테스트할 수 있습니다.';return;}
- btn.disabled=true;btn.textContent='전송 중…';
- try{const r=await fetch('https://xkbtncgeukvdxrrzdzyb.supabase.co/rest/v1/rpc/submit_consult_test',{method:'POST',headers:{apikey:'sb_publishable_tsrxvbNV2HYO3ln2fQ8b7A_M6fAmVhe','Content-Type':'application/json'},body:JSON.stringify({p_type:data.get('service_type'),p_item:data.get('join_type')||data.get('service')})});if(!r.ok)throw Error('HTTP '+r.status);if(await r.json()!==true)throw Error('not accepted');location.href='/thanks/';}catch(err){state.textContent='테스트 접수 실패. 잠시 후 다시 시도해 주세요.';btn.disabled=false;btn.textContent=prior;}
+ if(location.origin!=='https://syonallinone.com'){state.textContent='공식 HTTPS 홈페이지에서만 테스트할 수 있습니다.';return;}
+ const token=String(data.get('cf-turnstile-response')||'');
+ if(!token){state.textContent='보안 인증을 완료해 주세요.';return;}
+ const type=data.get('service_type'), item=data.get('join_type')||data.get('service');
+ const memo=[['희망 통신사',data.get('carrier')],['희망 기종',data.get('model')],['설치 지역',data.get('area')],['문의 내용',data.get('notes')]].filter(([,v])=>String(v||'').trim()).map(([k,v])=>`${k}: ${String(v).trim()}`).join(' / ');
+ btn.dataset.busy='1';btn.disabled=true;btn.textContent='전송 중…';
+ try{
+  const r=await fetch('https://xkbtncgeukvdxrrzdzyb.supabase.co/functions/v1/submit-consult',{method:'POST',headers:{apikey:'sb_publishable_tsrxvbNV2HYO3ln2fQ8b7A_M6fAmVhe','Content-Type':'application/json'},body:JSON.stringify({name:'테스트 고객',phone:digits,type,item,memo,consent:true,token}),signal:AbortSignal.timeout(20000)});
+  const result=await r.json(); if(!r.ok||result.success!==true||result.mode==='test')throw Error('not accepted'); location.href='/thanks/';
+ }catch(err){state.textContent='테스트 접수 실패. 잠시 후 보안 인증을 다시 진행해 주세요.';delete btn.dataset.busy;btn.textContent=prior;btn.disabled=true;window.turnstile?.reset();}
 });})();
 
 // 메인 맞춤형 상담: 사용자가 확인하고 전송하는 문자 앱 연결
