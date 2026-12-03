@@ -28,7 +28,7 @@ f.addEventListener('submit',async e=>{
  const data=new FormData(f), digits=String(data.get('phone')||'').replace(/\D/g,'');
  if(String(data.get('name')||'').trim()!=='테스트 고객'||digits!=='01000000001'||['notes','area','model'].some(k=>String(data.get(k)||'').trim())){state.textContent='연동 테스트 중입니다. 이름은 테스트 고객, 연락처는 010-0000-0001, 자유 입력란은 비워 주세요.';return;}
  if(data.get('bot-field')||data.get('privacy_consent')!=='동의')return;
- if(location.origin!=='https://syonallinone.com'){state.textContent='공식 HTTPS 홈페이지에서만 테스트할 수 있습니다.';return;}
+ if(location.origin!=='https://wrtmart.com'){state.textContent='공식 HTTPS 홈페이지에서만 테스트할 수 있습니다.';return;}
  const token=String(data.get('cf-turnstile-response')||'');
  if(!token){state.textContent='보안 인증을 완료해 주세요.';return;}
  const type=data.get('service_type'), item=data.get('join_type')||data.get('service');
@@ -57,7 +57,7 @@ f.addEventListener('submit',async e=>{
   const target=(window.SION_CONFIG?.smsPhoneNumber||'').replace(/[^0-9+]/g,'');
   if(!target){state.textContent='문자 상담번호가 아직 등록되지 않았습니다. 오른쪽 아래 카카오톡 상담을 이용해 주세요.';return;}
   const item=form.elements.category.value;const customer=form.elements.name.value.trim();
-  const message=`[시온올인원 맞춤형 상담]\n문의 상품: ${item}\n이름: ${customer}\n연락처: ${tel.value}\n\n상담 요청드립니다.`;
+  const message=`[우리통신마트 맞춤형 상담]\n문의 상품: ${item}\n이름: ${customer}\n연락처: ${tel.value}\n\n상담 요청드립니다.`;
   const sep=/iPad|iPhone|iPod/i.test(navigator.userAgent)?'&':'?';
   window.location.href=`sms:${target}${sep}body=${encodeURIComponent(message)}`;
   state.textContent='문자 앱이 열리면 내용을 확인한 후 전송해 주세요. 문자가 자동 발송되지는 않습니다.';
